@@ -10,6 +10,7 @@ Shooter en primera persona en el navegador: sobrevive a oleadas de zombis con es
 - **Shift · C**: deslizarse · agacharse
 - **Clic**: disparar · **Clic derecho**: hachazo
 - **V**: MODO SANGRE (se carga matando 10 zombis)
+- **1 · 2 · rueda del ratón**: escopeta / Uzi doble
 - **R**: recargar · **F**: pantalla completa · **Esc**: pausa
 
 Todo el juego está en un solo archivo (`index.html`), con three.js y la música incluidos.
