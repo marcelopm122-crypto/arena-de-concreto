@@ -1019,7 +1019,7 @@ function physStep(dt){
   moveAxis('x',P.vel.x*dt);moveAxis('z',P.vel.z*dt);
 }
 function land(){if(!P.ground){const v=-P.vel.y;if(v>5){P.dip=Math.min(.22,v*.016);SND.land(v)}P.justLanded=1}P.ground=true;P.jumped=0;P.wallJump=1;P.lastWall=null}
-function hurtPlayer(d,from){if(P.dead||paused||BM.ph==1)return;RING.add(from,d);d/=bmM();P.hp-=d;P.hurt=Math.min(1,P.hurt+d/30+.2);P.shake=Math.max(P.shake,Math.min(.75,.3+d/45));SND.hurt();if(P.hp<=0){P.hp=0;die()}}
+function hurtPlayer(d,from){if(P.dead||paused||BM.ph==1)return;aggroT=AGGRO_T;RING.add(from,d);d/=bmM();P.hp-=d;P.hurt=Math.min(1,P.hurt+d/30+.2);P.shake=Math.max(P.shake,Math.min(.75,.3+d/45));SND.hurt();if(P.hp<=0){P.hp=0;die()}}
 
 /* ================= input ================= */
 const K={};let started=false,paused=true,locked=false,mouseL=false,prevSlide=false,mIn=false,mX=0,mY=0;
@@ -1096,6 +1096,8 @@ function rayEnemy(o,d,e){const T=e.T;
 function hitMark(){const c=$('cross');c.classList.add('hit');clearTimeout(hitMark.t);hitMark.t=setTimeout(()=>c.classList.remove('hit'),120)}
 function fire(){
   if(BM.ph==1||W.sw<1||W.cool>0||P.mantle)return;
+  /* shooting with zombies around brings in music layer 2 */
+  if(EN.some(e=>!e.dead&&Math.hypot(e.pos.x-P.pos.x,e.pos.z-P.pos.z)<30))aggroT=AGGRO_T;
   if(W.cur=='bat')return swing();
   if(W.mag<=0){if(W.reload<=0){SND.click();reload()}return}
   if(W.gun=='uz')return fireUzi();
@@ -1173,7 +1175,8 @@ const MUS=(()=>{
   async function start(){await load();if(!buf||mode!='off')return;mode='normal';cur=play(want,ac().currentTime+.06,0,true)}
   /* called every frame with the section the game wants */
   function update(w){want=w;if(!buf||mode=='off')return;const now=ac().currentTime;
-    if(mode=='normal'&&cur&&w!=cur.name){const nb=Math.ceil((now-cur.t0)/BAR+1e-3),when=cur.t0+nb*BAR;
+    /* switch on the next beat (not the next bar) so the layer answers fast; the new section keeps the same place in the phrase */
+    if(mode=='normal'&&cur&&w!=cur.name){const nbB=Math.ceil((now-cur.t0)/BEAT+1e-3),when=cur.t0+nbB*BEAT,nb=nbB/4;
       if(when-now<.15){stop(cur,when);cur=play(w,when,nb,true)}}
     else if(mode=='blood'&&now>endT-.15){mode='normal';cur=play(w,endT,0,true)}}
   /* MODO SANGRE: silence now, bar 23 one bar later, bars 13-20 from the drop; returns the audio time it started (-1 = no music) */
@@ -1243,7 +1246,7 @@ let EN=[],DROPS=[],wave=0,waveT=1.5,kills=0,spawnQ=0;
 /* combo: more than 3 kills (COMBO_N) with at most COMBO_GAP seconds between them; the combo music then holds for 4 bars */
 const COMBO_N=4,COMBO_GAP=3;let GT=0,lastKill=-99,comboN=0,comboT=0,aggroT=0;
 /* aggroT: the zombies music layer plays while >0 (a zombie came close or got shot) */
-const AGGRO_R=10,AGGRO_T=BAR*4;
+const AGGRO_R=14,AGGRO_T=BAR*4;
 const enemyCenter=e=>new V3(e.pos.x,e.pos.y+e.T.h*.55,e.pos.z);
 function spawnEnemy(t){const T=ENEMY[t];
   for(let tries=0;tries<40;tries++){const s=WALK[Math.random()*WALK.length|0],p=new V3(s[0]+(Math.random()-.5)*.8,s[1],s[2]+(Math.random()-.5)*.8);
@@ -1291,7 +1294,7 @@ function gunAI(e,dt,d,ux,uz,dy,spd){const T=e.T;e.wx=ux;e.wz=uz;
   if(!e.los||d>T.range[1])return spd;
   if(d<T.range[0]){e.wx=-ux;e.wz=-uz;return spd*.9}
   if(Math.random()<dt*.35)e.side*=-1;e.wx=-uz*e.side;e.wz=ux*e.side;return spd*.45}
-function enemyShoot(e){e.atkT=3;const o=new V3(e.pos.x,e.pos.y+e.T.h*.66,e.pos.z),dir=new V3(P.pos.x,P.pos.y+P.h*.6,P.pos.z).sub(o).normalize();
+function enemyShoot(e){e.atkT=3;aggroT=AGGRO_T;const o=new V3(e.pos.x,e.pos.y+e.T.h*.66,e.pos.z),dir=new V3(P.pos.x,P.pos.y+P.h*.6,P.pos.z).sub(o).normalize();
   dir.x+=(Math.random()-.5)*.05;dir.y+=(Math.random()-.5)*.03;dir.z+=(Math.random()-.5)*.05;dir.normalize();o.addScaledVector(dir,.45);
   const s=new THREE.Sprite(ebMat);s.scale.setScalar(.16);s.position.copy(o);
   const g=new THREE.BufferGeometry().setFromPoints([o.clone(),o.clone()]),tr=new THREE.Line(g,ebLine);tr.frustumCulled=false;scene.add(s,tr);
@@ -1532,6 +1535,7 @@ function uziFrames(){const F=VMF.uz;if(!F)return null;const L=[],R=[];
 /* one pixel scale for every weapon, set by the dual Uzi (12% bigger than before); the shotgun and axe art is drawn smaller
    in its sheet, so it gets a fixed factor that makes the guns read the same size on screen */
 const vmK=(w,h)=>Math.min(h*.62*1.12/172,w*.36*1.12/152);
+const SGK=1.85,AXK=1.55,SGX=.72,AXX=.62;
 function drawVM(){
   const w=innerWidth,h=innerHeight;vg.setTransform(vmDpr,0,0,vmDpr,0,0);vg.clearRect(0,0,w,h);if(!started)return;
   const S=Math.min(h*.66,w*.52),bA=W.bobA||0,bx=Math.sin(W.bob)*S*.025*bA-swayX*S*1.4,by=Math.abs(Math.cos(W.bob))*S*.03*bA+swayY*S*1.4,
@@ -1548,8 +1552,9 @@ function drawVM(){
   const fr=W.cur=='gun'?gunFrame():axeFrame();
   if(fr){/* pixel-art sprite: crisp scaling, big, its bottom edge always below the screen (the arms are cut there in the art, so
        that cut must never show) and the right hand against the right edge; bob, sway and sliding only shift it, never lift it */
-    const gun=W.cur=='gun',F=gun?VMF.sg:VMF.ax,H=F.ch*vmK(w,h)*(gun?1.55:1.4),Wd=H*F.cw/F.ch,
-      x=gun?w-Wd*.97:Math.min(w*.5-Wd*.36,w-Wd*.95),y=h-H*.92+W.st*H*.08+(gun?0:drop)+Math.max(-H*.04,by);
+    /* scale chosen so the hands read the same size as the Uzi hands; placed right of centre, not in the middle */
+    const gun=W.cur=='gun',F=gun?VMF.sg:VMF.ax,H=F.ch*vmK(w,h)*(gun?SGK:AXK),Wd=H*F.cw/F.ch,
+      x=gun?Math.min(w*SGX-Wd*.5,w-Wd*.97):Math.min(w*AXX-Wd*.5,w-Wd*.95),y=h-H*.92+W.st*H*.08+(gun?0:drop)+Math.max(-H*.04,by);
     vg.imageSmoothingEnabled=false;vg.drawImage(fr,Math.round(x+bx-W.st*Wd*.05),Math.round(y),Math.round(Wd),Math.round(H));
   }else if(W.cur=='gun'){
     const k=Math.exp(-W.fireT*13),pu=W.fireT>.26&&W.fireT<.62?Math.sin((W.fireT-.26)/.36*Math.PI):0,rl=W.rl;
