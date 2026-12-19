@@ -20,7 +20,8 @@ Si no llega a 60 FPS, baja la **Resolución** en el menú.
 
 Efectos de sonido de [OpenGameArt.org](https://opengameart.org):
 
-- Disparo de escopeta: "Gunshot Sounds", grabaciones de Vincent Sevedge (CC-BY 3.0).
+- Disparo de escopeta y de la pistola del zombi pistolero: "Gunshot Sounds", grabaciones de Vincent Sevedge (CC-BY 3.0).
+- Zumbido del mosco: "Single Bee Sound" de OpenGameArt.org (CC-BY 3.0), acelerado y en bucle.
 - Disparo de Uzi: "Light Machine Gun" (CC-BY 4.0), de OpenGameArt.org.
 - Golpes de hacha y balas en la carne: "Fleshy Fight Sounds" (OGA-BY 3.0), de OpenGameArt.org.
 - Golpe al recibir daño: "Punch, slap n kick", adaptado de CGEffex en freesound.org (CC-BY 3.0).
